@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Telegram Bot — Гайд по созданию магазина</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #ffffff;
+    --bg-secondary: #f5f5f3;
+    --bg-tertiary: #ededea;
+    --text: #1a1a18;
+    --text-secondary: #5c5c59;
+    --text-tertiary: #9a9a96;
+    --border: rgba(0,0,0,0.10);
+    --border-hover: rgba(0,0,0,0.20);
+    --accent: #2563eb;
+    --accent-bg: #eff6ff;
+    --accent-text: #1d4ed8;
+    --warn-bg: #fffbeb;
+    --warn-border: rgba(180,130,0,0.20);
+    --warn-text: #92400e;
+    --success-bg: #f0fdf4;
+    --success-text: #166534;
+    --radius: 10px;
+    --radius-lg: 14px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1c1a;
+      --bg-secondary: #262624;
+      --bg-tertiary: #2e2e2b;
+      --text: #f0f0ec;
+      --text-secondary: #a8a8a4;
+      --text-tertiary: #606060;
+      --border: rgba(255,255,255,0.10);
+      --border-hover: rgba(255,255,255,0.20);
+      --accent: #3b82f6;
+      --accent-bg: #1e3a5f;
+      --accent-text: #93c5fd;
+      --warn-bg: #2d2000;
+      --warn-border: rgba(251,191,36,0.20);
+      --warn-text: #fcd34d;
+      --success-bg: #052e16;
+      --success-text: #86efac;
+    }
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg-tertiary);
+    color: var(--text);
+    line-height: 1.7;
+    font-size: 16px;
+  }
+
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  /* Layout */
+  .page { max-width: 720px; margin: 0 auto; padding: 0 20px 80px; }
+
+  /* Nav */
+  nav {
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    border-bottom: 0.5px solid var(--border);
+    z-index: 100;
+    padding: 0 20px;
+  }
+  .nav-inner {
+    max-width: 720px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 52px;
+  }
+  .nav-logo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text);
+  }
+  .nav-logo svg { width: 22px; height: 22px; fill: var(--accent); }
+  .nav-links { display: flex; gap: 24px; }
+  .nav-links a { font-size: 13px; color: var(--text-secondary); }
+  .nav-links a:hover { color: var(--text); text-decoration: none; }
+
+  /* Hero */
+  .hero {
+    background: var(--bg);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 3rem 2.5rem 2.5rem;
+    margin: 2rem 0 1.5rem;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--accent-bg);
+    color: var(--accent-text);
+    font-size: 12px;
+    font-weight: 500;
+    padding: 4px 12px;
+    border-radius: 100px;
+    margin-bottom: 1.25rem;
+  }
+  .hero h1 {
+    font-size: 32px;
+    font-weight: 600;
+    letter-spacing: -0.5px;
+    line-height: 1.25;
+    margin-bottom: 1rem;
+    color: var(--text);
+  }
+  .hero h1 span { color: var(--accent); }
+  .hero p {
+    font-size: 15px;
+    color: var(--text-secondary);
+    max-width: 520px;
+  }
+  .hero-cta {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 2rem;
+  }
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 20px;
+    background: var(--accent);
+    color: #fff;
+    border-radius: var(--radius);
+    font-size: 14px;
+    font-weight: 500;
+    border: none;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .btn-primary:hover { opacity: 0.9; text-decoration: none; }
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 20px;
+    background: transparent;
+    color: var(--text);
+    border-radius: var(--radius);
+    font-size: 14px;
+    border: 0.5px solid var(--border-hover);
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .btn-secondary:hover { background: var(--bg-secondary); text-decoration: none; }
+
+  /* Section */
+  .section { margin-bottom: 1.5rem; }
+  .section-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-tertiary);
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    margin-bottom: 1rem;
+  }
+
+  /* Grid cards */
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 10px; }
+  .card {
+    background: var(--bg);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1.1rem 1.25rem;
+  }
+  .card-icon {
+    width: 36px; height: 36px;
+    background: var(--bg-secondary);
+    border-radius: var(--radius);
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 12px;
+    font-size: 18px;
+  }
+  .card h3 { font-size: 14px; font-weight: 500; margin-bottom: 4px; }
+  .card p { font-size: 13px; color: var(--text-secondary); line-height: 1.5; }
+
+  /* Steps */
+  .steps { display: flex; flex-direction: column; gap: 8px; }
+  .step {
+    display: flex;
+    gap: 14px;
+    background: var(--bg);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1.1rem 1.25rem;
+    align-items: flex-start;
+  }
+  .step-num {
+    min-width: 30px; height: 30px;
+    border-radius: 50%;
+    background: var(--accent-bg);
+    color: var(--accent-text);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 600;
+    flex-shrink: 0;
+  }
+  .step h3 { font-size: 14px; font-weight: 500; margin-bottom: 4px; }
+  .step p { font-size: 13px; color: var(--text-secondary); line-height: 1.5; }
+  .step code {
+    font-family: 'Menlo', 'Courier New', monospace;
+    font-size: 12px;
+    background: var(--bg-secondary);
+    padding: 1px 6px;
+    border-radius: 4px;
+    color: var(--accent-text);
+  }
+
+  /* Code block */
+  .code-wrap {
+    background: var(--bg);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+  .code-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    border-bottom: 0.5px solid var(--border);
+    background: var(--bg-secondary);
+  }
+  .code-header span { font-size: 12px; color: var(--text-secondary); font-weight: 500; }
+  .copy-btn {
+    font-size: 12px;
+    color: var(--accent-text);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 2px 8px;
+    border-radius: 4px;
+  }
+  .copy-btn:hover { background: var(--accent-bg); }
+  pre {
+    padding: 1.25rem 1.5rem;
+    overflow-x: auto;
+    font-family: 'Menlo', 'Courier New', monospace;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--text);
+    background: var(--bg);
+  }
+  .c-comment { color: var(--text-tertiary); }
+  .c-kw { color: #7c3aed; }
+  .c-str { color: #059669; }
+  .c-fn { color: var(--accent); }
+  @media (prefers-color-scheme: dark) {
+    .c-kw { color: #a78bfa; }
+    .c-str { color: #34d399; }
+    .c-fn { color: #60a5fa; }
+  }
+
+  /* Payment table */
+  .pay-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+  .pay-card {
+    background: var(--bg);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1rem 1.25rem;
+  }
+  .pay-card h3 { font-size: 14px; font-weight: 500; margin-bottom: 6px; }
+  .pay-card p { font-size: 12px; color: var(--text-secondary); line-height: 1.5; margin-bottom: 8px; }
+  .tag {
+    display: inline-block;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 100px;
+    font-weight: 500;
+    margin-right: 4px;
+  }
+  .tag-green { background: var(--success-bg); color: var(--success-text); }
+  .tag-blue { background: var(--accent-bg); color: var(--accent-text); }
+  .tag-warn { background: var(--warn-bg); color: var(--warn-text); }
+
+  /* Warning box */
+  .warn-box {
+    display: flex;
+    gap: 12px;
+    background: var(--warn-bg);
+    border: 0.5px solid var(--warn-border);
+    border-radius: var(--radius-lg);
+    padding: 1.1rem 1.25rem;
+  }
+  .warn-icon { font-size: 20px; flex-shrink: 0; margin-top: 1px; }
+  .warn-box p { font-size: 13px; color: var(--warn-text); line-height: 1.6; }
+
+  /* Stack info */
+  .stack-table {
+    background: var(--bg);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+  .stack-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 16px;
+    border-bottom: 0.5px solid var(--border);
+    font-size: 14px;
+  }
+  .stack-row:last-child { border-bottom: none; }
+  .stack-lang { font-weight: 500; min-width: 80px; }
+  .stack-lib { color: var(--accent-text); font-family: 'Menlo', monospace; font-size: 13px; min-width: 130px; }
+  .stack-note { color: var(--text-secondary); font-size: 13px; }
+
+  /* Footer */
+  footer {
+    margin-top: 4rem;
+    padding-top: 2rem;
+    border-top: 0.5px solid var(--border);
+    font-size: 13px;
+    color: var(--text-tertiary);
+    text-align: center;
+  }
+
+  /* Responsive */
+  @media (max-width: 480px) {
+    .hero { padding: 2rem 1.5rem; }
+    .hero h1 { font-size: 26px; }
+    .nav-links { display: none; }
+    .stack-row { flex-wrap: wrap; gap: 6px; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-inner">
+    <div class="nav-logo">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.894 8.221-1.97 9.28c-.145.658-.537.818-1.084.508l-3-2.21-1.447 1.394c-.16.16-.295.295-.605.295l.213-3.053 5.56-5.023c.242-.213-.054-.333-.373-.12L7.975 14.06l-2.96-.924c-.643-.204-.657-.643.136-.953l11.57-4.461c.537-.194 1.006.131.837.946l.006-.003z"/></svg>
+      Telegram Bot Guide
+    </div>
+    <div class="nav-links">
+      <a href="#what">Что продавать</a>
+      <a href="#steps">Запуск</a>
+      <a href="#code">Код</a>
+      <a href="#payments">Оплата</a>
+    </div>
+  </div>
+</nav>
+
+<div class="page">
+
+  <!-- Hero -->
+  <div class="hero">
+    <div class="badge">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.894 8.221-1.97 9.28c-.145.658-.537.818-1.084.508l-3-2.21-1.447 1.394c-.16.16-.295.295-.605.295l.213-3.053 5.56-5.023c.242-.213-.054-.333-.373-.12L7.975 14.06l-2.96-.924c-.643-.204-.657-.643.136-.953l11.57-4.461c.537-.194 1.006.131.837.946l.006-.003z"/></svg>
+      Telegram Bot Guide
+    </div>
+    <h1>Создай <span>магазин-бота</span><br>в Telegram — правильно</h1>
+    <p>Полный гайд по созданию легального торгового бота: от регистрации до приёма оплаты. Цифровые товары, курсы, подписки, физические продукты — всё работает.</p>
+    <div class="hero-cta">
+      <a class="btn-primary" href="#steps">Начать →</a>
+      <a class="btn-secondary" href="#code">Посмотреть код</a>
+    </div>
+  </div>
+
+  <!-- What to sell -->
+  <div class="section" id="what">
+    <div class="section-label">Что можно продавать</div>
+    <div class="grid">
+      <div class="card">
+        <div class="card-icon">📄</div>
+        <h3>Цифровые товары</h3>
+        <p>Курсы, гайды, шаблоны, пресеты, ключи, NFT</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">👥</div>
+        <h3>Подписки</h3>
+        <p>Доступ в закрытый канал, VIP-группу, сервис</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">👕</div>
+        <h3>Физические товары</h3>
+        <p>Одежда, аксессуары, хендмейд, еда, мерч</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🛠</div>
+        <h3>Услуги</h3>
+        <p>Дизайн, SMM, консультации, фриланс</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Steps -->
+  <div class="section" id="steps">
+    <div class="section-label">Пошаговый запуск</div>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div>
+          <h3>Создай бота через @BotFather</h3>
+          <p>Открой Telegram → найди <code>@BotFather</code> → отправь <code>/newbot</code> → придумай имя и username. Получишь токен вида <code>1234567890:AAF...</code> — сохрани его.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div>
+          <h3>Установи Python и библиотеку</h3>
+          <p>Установи Python 3.10+, затем выполни в терминале:<br><code>pip install aiogram</code></p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div>
+          <h3>Напиши логику бота</h3>
+          <p>Каталог товаров, корзина, оформление заказа. Данные храни в SQLite (простые проекты) или PostgreSQL (продакшн).</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <div>
+          <h3>Подключи оплату</h3>
+          <p>Telegram Stars (встроено в Telegram), ЮKassa, Robokassa, Stripe или криптовалюту через <code>@CryptoBot</code>.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">5</div>
+        <div>
+          <h3>Задеплой на сервер</h3>
+          <p>VPS на Hetzner, TimeWeb или DigitalOcean. Для старта подойдёт бесплатный Railway или Render. Настрой webhook или polling.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stack -->
+  <div class="section">
+    <div class="section-label">Популярные стеки</div>
+    <div class="stack-table">
+      <div class="stack-row">
+        <div class="stack-lang">Python</div>
+        <div class="stack-lib">aiogram 3.x</div>
+        <div class="stack-note">Самый популярный, большое сообщество</div>
+      </div>
+      <div class="stack-row">
+        <div class="stack-lang">Python</div>
+        <div class="stack-lib">python-telegram-bot</div>
+        <div class="stack-note">Простой API, хорошая документация</div>
+      </div>
+      <div class="stack-row">
+        <div class="stack-lang">Node.js</div>
+        <div class="stack-lib">telegraf.js</div>
+        <div class="stack-note">Быстрый старт, middleware-подход</div>
+      </div>
+      <div class="stack-row">
+        <div class="stack-lang">Go</div>
+        <div class="stack-lib">telebot / gotgbot</div>
+        <div class="stack-note">Высокая производительность</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Code -->
+  <div class="section" id="code">
+    <div class="section-label">Базовый код на Python (aiogram 3)</div>
+    <div class="code-wrap">
+      <div class="code-header">
+        <span>main.py</span>
+        <button class="copy-btn" onclick="copyCode()">Копировать</button>
+      </div>
+      <pre id="code-block"><span class="c-comment"># Установка: pip install aiogram</span>
+
+<span class="c-kw">import</span> asyncio
+<span class="c-kw">from</span> aiogram <span class="c-kw">import</span> Bot, Dispatcher, types, F
+<span class="c-kw">from</span> aiogram.filters <span class="c-kw">import</span> Command
+<span class="c-kw">from</span> aiogram.types <span class="c-kw">import</span> (
+    InlineKeyboardMarkup, InlineKeyboardButton,
+    LabeledPrice, PreCheckoutQuery
+)
+
+BOT_TOKEN = <span class="c-str">"ВАШ_ТОКЕН_ЗДЕСЬ"</span>
+PAYMENT_TOKEN = <span class="c-str">"ТОКЕН_ПЛАТЕЖНОЙ_СИСТЕМЫ"</span>  <span class="c-comment"># из @BotFather</span>
+
+bot = Bot(token=BOT_TOKEN)
+dp = Dispatcher()
+
+<span class="c-comment"># Каталог товаров</span>
+CATALOG = {
+    <span class="c-str">"item_1"</span>: {<span class="c-str">"name"</span>: <span class="c-str">"Курс по Python"</span>, <span class="c-str">"price"</span>: 99900, <span class="c-str">"desc"</span>: <span class="c-str">"Полный курс для начинающих"</span>},
+    <span class="c-str">"item_2"</span>: {<span class="c-str">"name"</span>: <span class="c-str">"Шаблоны для Notion"</span>, <span class="c-str">"price"</span>: 49900, <span class="c-str">"desc"</span>: <span class="c-str">"10 готовых шаблонов"</span>},
+    <span class="c-str">"item_3"</span>: {<span class="c-str">"name"</span>: <span class="c-str">"VIP подписка"</span>, <span class="c-str">"price"</span>: 29900, <span class="c-str">"desc"</span>: <span class="c-str">"Доступ на 1 месяц"</span>},
+}
+
+<span class="c-comment"># /start</span>
+@dp.message(Command(<span class="c-str">"start"</span>))
+<span class="c-kw">async def</span> <span class="c-fn">cmd_start</span>(msg: types.Message):
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text=<span class="c-str">"🛍 Каталог"</span>, callback_data=<span class="c-str">"catalog"</span>)],
+        [InlineKeyboardButton(text=<span class="c-str">"ℹ️ О нас"</span>, callback_data=<span class="c-str">"about"</span>)],
+    ])
+    <span class="c-kw">await</span> msg.answer(
+        <span class="c-str">"👋 Добро пожаловать в наш магазин!\n\n"</span>
+        <span class="c-str">"Выбери раздел:"</span>,
+        reply_markup=kb
+    )
+
+<span class="c-comment"># Показ каталога</span>
+@dp.callback_query(F.data == <span class="c-str">"catalog"</span>)
+<span class="c-kw">async def</span> <span class="c-fn">show_catalog</span>(callback: types.CallbackQuery):
+    buttons = []
+    <span class="c-kw">for</span> item_id, item <span class="c-kw">in</span> CATALOG.items():
+        price_rub = item[<span class="c-str">'price'</span>] // 100
+        btn_text = <span class="c-str">f"</span>{item['name']}<span class="c-str"> — {price_rub}₽"</span>
+        buttons.append([InlineKeyboardButton(text=btn_text, callback_data=<span class="c-str">f"buy_{item_id}"</span>)])
+
+    kb = InlineKeyboardMarkup(inline_keyboard=buttons)
+    <span class="c-kw">await</span> callback.message.edit_text(<span class="c-str">"📦 Наши товары:"</span>, reply_markup=kb)
+    <span class="c-kw">await</span> callback.answer()
+
+<span class="c-comment"># Покупка товара</span>
+@dp.callback_query(F.data.startswith(<span class="c-str">"buy_"</span>))
+<span class="c-kw">async def</span> <span class="c-fn">buy_item</span>(callback: types.CallbackQuery):
+    item_id = callback.data.replace(<span class="c-str">"buy_"</span>, <span class="c-str">""</span>)
+    item = CATALOG.get(item_id)
+    <span class="c-kw">if not</span> item:
+        <span class="c-kw">await</span> callback.answer(<span class="c-str">"Товар не найден"</span>)
+        <span class="c-kw">return</span>
+
+    prices = [LabeledPrice(label=item[<span class="c-str">"name"</span>], amount=item[<span class="c-str">"price"</span>])]
+    <span class="c-kw">await</span> bot.send_invoice(
+        chat_id=callback.from_user.id,
+        title=item[<span class="c-str">"name"</span>],
+        description=item[<span class="c-str">"desc"</span>],
+        payload=<span class="c-str">f"payment_{item_id}"</span>,
+        provider_token=PAYMENT_TOKEN,
+        currency=<span class="c-str">"RUB"</span>,
+        prices=prices,
+    )
+    <span class="c-kw">await</span> callback.answer()
+
+<span class="c-comment"># Подтверждение оплаты (pre_checkout)</span>
+@dp.pre_checkout_query()
+<span class="c-kw">async def</span> <span class="c-fn">pre_checkout</span>(query: PreCheckoutQuery):
+    <span class="c-kw">await</span> query.answer(ok=<span class="c-kw">True</span>)
+
+<span class="c-comment"># Успешная оплата</span>
+@dp.message(F.successful_payment)
+<span class="c-kw">async def</span> <span class="c-fn">payment_done</span>(msg: types.Message):
+    payload = msg.successful_payment.invoice_payload
+    item_id = payload.replace(<span class="c-str">"payment_"</span>, <span class="c-str">""</span>)
+    item = CATALOG.get(item_id, {})
+
+    <span class="c-kw">await</span> msg.answer(
+        <span class="c-str">f"✅ Оплата получена! Спасибо за покупку «{item.get('name', 'товара')}».\n\n"</span>
+        <span class="c-str">"Ссылка на скачивание: [ваша ссылка здесь]"</span>
+    )
+
+<span class="c-kw">async def</span> <span class="c-fn">main</span>():
+    <span class="c-kw">await</span> dp.start_polling(bot)
+
+<span class="c-kw">if</span> __name__ == <span class="c-str">"__main__"</span>:
+    asyncio.run(main())</pre>
+    </div>
+  </div>
+
+  <!-- Payments -->
+  <div class="section" id="payments">
+    <div class="section-label">Способы приёма оплаты</div>
+    <div class="pay-grid">
+      <div class="pay-card">
+        <h3>⭐ Telegram Stars</h3>
+        <p>Встроенная валюта Telegram. Нет зависимости от банков, работает глобально.</p>
+        <span class="tag tag-green">Рекомендуем</span>
+      </div>
+      <div class="pay-card">
+        <h3>🏦 ЮKassa</h3>
+        <p>Карты, СБП, ЮMoney, электронные кошельки. Комиссия ~2.8%.</p>
+        <span class="tag tag-blue">РФ</span>
+      </div>
+      <div class="pay-card">
+        <h3>₿ CryptoBot</h3>
+        <p>USDT, TON, BTC. Прямо в Telegram через @CryptoBot. Без банков.</p>
+        <span class="tag tag-warn">Крипта</span>
+      </div>
+      <div class="pay-card">
+        <h3>💳 Stripe</h3>
+        <p>Международные карты. Нужно юрлицо за пределами РФ.</p>
+        <span class="tag tag-blue">Мир</span>
+      </div>
+      <div class="pay-card">
+        <h3>🔄 Robokassa</h3>
+        <p>Карты, СБП, терминалы. Простая интеграция для РФ.</p>
+        <span class="tag tag-blue">РФ</span>
+      </div>
+      <div class="pay-card">
+        <h3>💸 QIWI / ВТБ</h3>
+        <p>Через партнёрский агрегатор. Уточняй актуальность подключения.</p>
+        <span class="tag tag-warn">Проверь</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Warning -->
+  <div class="section">
+    <div class="warn-box">
+      <div class="warn-icon">⚠️</div>
+      <p><strong>Важно:</strong> Продажа аккаунтов Telegram нарушает Terms of Service платформы (раздел 7). Такие аккаунты могут быть заблокированы, а сам бот — удалён. Лучше монетизировать контент, услуги или товары — это легально, устойчиво и масштабируемо.</p>
+    </div>
+  </div>
+
+  <!-- Resources -->
+  <div class="section">
+    <div class="section-label">Полезные ресурсы</div>
+    <div class="grid">
+      <div class="card">
+        <div class="card-icon">📚</div>
+        <h3>Документация</h3>
+        <p><a href="https://docs.aiogram.dev" target="_blank">docs.aiogram.dev</a> — официальный гайд по aiogram 3</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🤖</div>
+        <h3>BotFather</h3>
+        <p><a href="https://t.me/BotFather" target="_blank">@BotFather</a> — создание ботов и получение токена</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">💰</div>
+        <h3>Платежи Telegram</h3>
+        <p><a href="https://core.telegram.org/bots/payments" target="_blank">core.telegram.org/bots/payments</a></p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🚀</div>
+        <h3>Деплой</h3>
+        <p><a href="https://railway.app" target="_blank">railway.app</a> — бесплатный хостинг для старта</p>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    Telegram Bot Guide · Создан с помощью Claude · 2025
+  </footer>
+
+</div>
+
+<script>
+function copyCode() {
+  const pre = document.getElementById('code-block');
+  const text = pre.innerText;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.querySelector('.copy-btn');
+    btn.textContent = 'Скопировано ✓';
+    setTimeout(() => btn.textContent = 'Копировать', 2000);
+  });
+}
+</script>
+
+</body>
+</html>
